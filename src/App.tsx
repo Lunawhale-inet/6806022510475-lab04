@@ -1,9 +1,8 @@
-
-import { useEffect, useState } from "react";
-import type { Equipment } from "./types";
+import { useQuery } from "@tanstack/react-query";
 import { getItems } from "./api";
 import { listAvailable } from "./domain/borrowRules";
 import { EquipmentList } from "./components/EquipmentList";
+import { AddForm } from "./components/AddForm";
 
 // App: ขอรายการจาก API แล้วแสดงผล
 //
@@ -22,49 +21,29 @@ import { EquipmentList } from "./components/EquipmentList";
 // CP3 ใส่ <AddForm /> เหนือบรรทัดสรุป แล้วเขียน mutation ใน AddForm.tsx และ EquipmentRow.tsx
 
 export default function App() {
-  const [items, setItems] = useState<Equipment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const {
+    data: items = [],
+    isPending,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["items"],
+    queryFn: getItems,
+  });
 
-  useEffect(() => {
-    let ignore = false;
-
-    async function load() {
-      try {
-        const data = await getItems();
-
-        if (!ignore) {
-          setItems(data);
-        }
-      } catch (err) {
-        if (!ignore && err instanceof Error) {
-          setError(err.message);
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    }
-
-    load();
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  if (loading) {
+  if (isPending) {
     return <p>กำลังโหลด...</p>;
   }
 
-  if (error) {
-    return <p role="alert">{error}</p>;
+  if (isError) {
+    return <p role="alert">{error.message}</p>;
   }
 
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+
+      <AddForm />
 
       <p>
         มีอุปกรณ์ {items.length} รายการ · ว่าง {listAvailable(items).length}
