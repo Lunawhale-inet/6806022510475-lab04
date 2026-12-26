@@ -1,3 +1,10 @@
+
+import { useEffect, useState } from "react";
+import type { Equipment } from "./types";
+import { getItems } from "./api";
+import { listAvailable } from "./domain/borrowRules";
+import { EquipmentList } from "./components/EquipmentList";
+
 // App: ขอรายการจาก API แล้วแสดงผล
 //
 // CP1 ดึงด้วย fetch + useEffect
@@ -15,9 +22,55 @@
 // CP3 ใส่ <AddForm /> เหนือบรรทัดสรุป แล้วเขียน mutation ใน AddForm.tsx และ EquipmentRow.tsx
 
 export default function App() {
+  const [items, setItems] = useState<Equipment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let ignore = false;
+
+    async function load() {
+      try {
+        const data = await getItems();
+
+        if (!ignore) {
+          setItems(data);
+        }
+      } catch (err) {
+        if (!ignore && err instanceof Error) {
+          setError(err.message);
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    load();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  if (loading) {
+    return <p>กำลังโหลด...</p>;
+  }
+
+  if (error) {
+    return <p role="alert">{error}</p>;
+  }
+
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+
+      <p>
+        มีอุปกรณ์ {items.length} รายการ · ว่าง {listAvailable(items).length}
+      </p>
+
+      <EquipmentList items={items} />
     </main>
   );
 }

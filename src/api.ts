@@ -1,3 +1,4 @@
+import type { Equipment } from "./types";
 // ทุกฟังก์ชันที่คุยกับ API อยู่ไฟล์นี้ที่เดียว component ไม่เรียก fetch เอง
 // อย่าลืม export หน้าฟังก์ชัน
 //
@@ -12,4 +13,14 @@
 //   - removeRequest(id)             DELETE /api/items/:id
 //   ทำสำเร็จแล้ว server ตอบ 204 ไม่มีเนื้อหา (ยกเว้นเพิ่ม) จึงไม่ต้อง res.json()
 
-export {};
+async function getItems(): Promise<Equipment[]> {
+  const res = await fetch("/api/items");
+
+  if (!res.ok) {
+    throw new Error(`โหลดไม่สำเร็จ (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export { getItems };
